@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Calculator</title>
+
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "primary": "#818cf8",
+        "background-light": "#f3f4f6",
+        "background-dark": "#111827",
+        "surface-light": "#ffffff",
+        "surface-dark": "#1f2937",
+        "accent-light": "#f9a8d4",
+        "accent-dark": "#fb7185",
+      },
+      fontFamily: { "display": ["Space Grotesk", "sans-serif"] },
+      borderRadius: { "lg": "1rem", "xl": "1.5rem", "full": "9999px" },
+    },
+  },
+}
+</script>
+
+<style type="text/tailwindcss">
+@layer utilities {
+  .calculator-btn {
+    @apply h-20 rounded-xl text-3xl font-medium flex items-center justify-center
+    transition-all duration-200 ease-in-out transform
+    focus:outline-none focus:ring-4 focus:ring-primary/60 active:scale-95 active:shadow-inner;
+  }
+}
+</style>
+</head>
+
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-800 dark:text-slate-200 antialiased">
+<div class="flex flex-col min-h-screen">
+<header class="p-4 flex justify-between items-center">
+  <h1 class="text-xl font-bold text-slate-700 dark:text-slate-300">MathMaster</h1>
+</header>
+
+<main class="flex-1 flex items-center justify-center p-4">
+<div class="w-full max-w-md mx-auto bg-surface-light/80 dark:bg-surface-dark/80 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
+  <div class="p-6 space-y-6">
+    <!-- Display -->
+    <div class="bg-background-light/70 dark:bg-background-dark/70 rounded-xl p-5 text-right space-y-2 shadow-inner min-h-[120px] flex flex-col justify-end">
+      <div class="h-8 text-slate-500 dark:text-slate-400 text-2xl" id="expression-display"></div>
+      <div class="text-6xl font-bold text-slate-900 dark:text-white transition-all duration-300 ease-in-out" id="result-display">0</div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="grid grid-cols-4 gap-4">
+      <button class="calculator-btn bg-slate-200 dark:bg-slate-600/50 text-primary" data-action="clear">AC</button>
+      <button class="calculator-btn bg-slate-200 dark:bg-slate-600/50 text-primary" data-action="backspace">
+        <span class="material-symbols-outlined text-3xl">backspace</span>
+      </button>
+      <button class="calculator-btn bg-slate-200 dark:bg-slate-600/50 text-primary" data-value="%">mod</button>
+      <button class="calculator-btn bg-primary text-white text-4xl font-light" data-value="/">÷</button>
+
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="7">7</button>
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="8">8</button>
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="9">9</button>
+      <button class="calculator-btn bg-primary text-white text-4xl font-light" data-value="*">×</button>
+
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="4">4</button>
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="5">5</button>
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="6">6</button>
+      <button class="calculator-btn bg-primary text-white text-4xl font-light" data-value="-">-</button>
+
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="1">1</button>
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="2">2</button>
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="3">3</button>
+      <button class="calculator-btn bg-primary text-white text-4xl font-light" data-value="+">+</button>
+
+      <button class="col-span-2 calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value="0">0</button>
+      <button class="calculator-btn bg-slate-100 dark:bg-slate-700 text-white" data-value=".">.</button>
+      <button class="calculator-btn bg-accent-dark text-white text-4xl font-light" data-action="calculate">=</button>
+    </div>
+
+    <!-- Extra functions -->
+    <div class="grid grid-cols-3 gap-4 mt-6">
+      <button class="calculator-btn bg-indigo-500 text-white" data-func="sqrt">√</button>
+      <button class="calculator-btn bg-indigo-500 text-white" data-value="**">xʸ</button>
+      <button class="calculator-btn bg-indigo-500 text-white" data-func="fact">n!</button>
+      <button class="calculator-btn bg-indigo-500 text-white" data-func="gcd">HCF</button>
+      <button class="calculator-btn bg-indigo-500 text-white" data-func="lcm">LCM</button>
+      <button class="calculator-btn bg-indigo-500 text-white" data-func="floor">a//b</button>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+
+<script>
+/* ===== State ===== */
+const exprDisplay = document.getElementById("expression-display");
+const resultDisplay = document.getElementById("result-display");
+
+let expression = "";           // current text input (as string)
+let pendingFunc = null;        // "floor" | "gcd" | "lcm" or null
+let firstOperand = null;       // number for binary functions
+
+/* ===== Math helpers ===== */
+function factorial(n) {
+  if (!Number.isInteger(n) || n < 0) return NaN;
+  if (n > 170) return NaN; // beyond this Number overflows to Infinity
+  let res = 1;
+  for (let i = 2; i <= n; i++) {
+    res *= i;
+    if (!Number.isFinite(res)) return NaN;
+  }
+  return res;
+}
+
+function gcdInt(a, b) {
+  a = Math.abs(Math.trunc(a));
+  b = Math.abs(Math.trunc(b));
+  while (b !== 0) {
+    const t = b;
+    b = a % b;
+    a = t;
+  }
+  return a;
+}
+
+function lcmInt(a, b) {
+  a = Math.trunc(a);
+  b = Math.trunc(b);
+  if (a === 0 || b === 0) return 0;
+  const g = gcdInt(a, b);
+  const res = Math.abs((a / g) * b);
+  return Number.isSafeInteger(res) ? res : NaN;
+}
+
+/* ===== Evaluation ===== */
+function evaluateExpression(expr) {
+  if (expr.trim() === "") return NaN;
+  try {
+    const safeExpr = expr
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/mod/g, '%');
+
+    const val = Function('"use strict"; return (' + safeExpr + ')')();
+    return (typeof val === "number" && Number.isFinite(val)) ? val : NaN;
+  } catch {
+    return NaN;
+  }
+}
+
+function computeBinary(func, a, b) {
+  switch (func) {
+    case "floor":
+      if (b === 0) return NaN;
+      return Math.floor(a / b);
+    case "gcd":
+      if (!Number.isInteger(a) || !Number.isInteger(b)) return NaN;
+      return gcdInt(a, b);
+    case "lcm":
+      if (!Number.isInteger(a) || !Number.isInteger(b)) return NaN;
+      return lcmInt(a, b);
+    default:
+      return NaN;
+  }
+}
+
+/* ===== UI Updates ===== */
+function updateDisplays() {
+  if (pendingFunc) {
+    // Show binary function call context
+    const funcLabel = pendingFunc.toUpperCase();
+    const pretty = (pendingFunc === "floor")
+      ? `⌊ ${firstOperand} / ${expression || "?"} ⌋`
+      : `${funcLabel}(${firstOperand}, ${expression || "?"})`;
+    exprDisplay.textContent = pretty;
+
+    if (expression === "") {
+      resultDisplay.textContent = "Enter second number";
+    } else {
+      const second = evaluateExpression(expression);
+      if (isNaN(second)) {
+        resultDisplay.textContent = "Error";
+      } else {
+        const preview = computeBinary(pendingFunc, firstOperand, second);
+        resultDisplay.textContent = isNaN(preview) ? "Error" : preview;
+      }
+    }
+  } else {
+    exprDisplay.textContent = expression;
+    if (expression === "") {
+      resultDisplay.textContent = "0";
+    } else {
+      const result = evaluateExpression(expression);
+      resultDisplay.textContent = isNaN(result) ? "Error" : result;
+    }
+  }
+}
+
+/* ===== Function handlers ===== */
+function startBinaryFunction(func) {
+  // Use evaluated current expression as first operand
+  const first = expression === "" ? NaN : evaluateExpression(expression);
+  if (isNaN(first)) {
+    resultDisplay.textContent = "Error";
+    return;
+  }
+
+  if ((func === "gcd" || func === "lcm") && !Number.isInteger(first)) {
+    resultDisplay.textContent = "Error: integers only";
+    return;
+  }
+
+  pendingFunc = func;
+  firstOperand = first;
+  expression = "";
+  updateDisplays();
+}
+
+function finalizeBinaryFunction() {
+  if (!pendingFunc) return;
+
+  const second = evaluateExpression(expression);
+  if (isNaN(second)) {
+    resultDisplay.textContent = "Error";
+    return;
+  }
+  if ((pendingFunc === "gcd" || pendingFunc === "lcm") && !Number.isInteger(second)) {
+    resultDisplay.textContent = "Error: integers only";
+    return;
+  }
+
+  const result = computeBinary(pendingFunc, firstOperand, second);
+  if (isNaN(result)) {
+    resultDisplay.textContent = "Error";
+    return;
+  }
+
+  expression = String(result);
+  pendingFunc = null;
+  firstOperand = null;
+  updateDisplays();
+}
+
+function applyUnary(func) {
+  // Apply to current input or current second operand if in binary mode
+  const current = expression === "" ? NaN : evaluateExpression(expression);
+  if (isNaN(current)) {
+    resultDisplay.textContent = "Error";
+    return;
+  }
+
+  let res;
+  if (func === "sqrt") {
+    if (current < 0) { resultDisplay.textContent = "Error"; return; }
+    res = Math.sqrt(current);
+  } else if (func === "fact") {
+    res = factorial(current);
+    if (isNaN(res)) { resultDisplay.textContent = "Error"; return; }
+  }
+
+  expression = String(res);
+  updateDisplays();
+}
+
+function handleFunction(func) {
+  switch (func) {
+    case "floor":
+    case "gcd":
+    case "lcm":
+      if (pendingFunc === func && expression !== "") {
+        // Pressing the same function again finalizes it
+        finalizeBinaryFunction();
+      } else if (!pendingFunc) {
+        startBinaryFunction(func);
+      } else {
+        // Already in a different pending function; finalize existing if possible
+        if (expression !== "") finalizeBinaryFunction();
+        // Then start the new one using the current result as first operand
+        startBinaryFunction(func);
+      }
+      break;
+
+    case "sqrt":
+    case "fact":
+      applyUnary(func);
+      break;
+  }
+}
+
+/* ===== Buttons ===== */
+document.querySelectorAll(".calculator-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const val = btn.dataset.value;
+    const act = btn.dataset.action;
+    const fn  = btn.dataset.func;
+
+    if (val !== undefined) {
+      // Append token to current expression (works for second operand too)
+      expression += val;
+      updateDisplays();
+      return;
+    }
+
+    if (act === "clear") {
+      expression = "";
+      pendingFunc = null;
+      firstOperand = null;
+      updateDisplays();
+      return;
+    }
+
+    if (act === "backspace") {
+      if (expression.length > 0) {
+        expression = expression.slice(0, -1);
+      } else if (pendingFunc) {
+        // Cancel binary op mode if backspacing on empty second operand
+        expression = String(firstOperand);
+        pendingFunc = null;
+        firstOperand = null;
+      }
+      updateDisplays();
+      return;
+    }
+
+    if (act === "calculate") {
+      if (pendingFunc) {
+        if (expression === "") {
+          resultDisplay.textContent = "Error: Need second number";
+          return;
+        }
+        finalizeBinaryFunction();
+      } else {
+        try {
+          const result = evaluateExpression(expression);
+          if (!isNaN(result)) {
+            expression = String(result);
+            resultDisplay.textContent = result;
+          } else {
+            resultDisplay.textContent = "Error";
+          }
+        } catch {
+          resultDisplay.textContent = "Error";
+        }
+        updateDisplays();
+      }
+      return;
+    }
+
+    if (fn) {
+      handleFunction(fn);
+      return;
+    }
+  });
+});
+
+// Initial render
+updateDisplays();
+</script>
+
+</body>
+</html>

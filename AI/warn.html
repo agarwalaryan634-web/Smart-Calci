@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Smart calculator</title>
+
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <style type="text/tailwindcss">
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+      20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+    }
+    .animate-shake { animation: shake 0.5s ease-in-out; }
+    .animate-pulse-red { animation: pulse-red 2s infinite; }
+  </style>
+
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: "#137fec",
+            "background-light": "#f6f7f8",
+            "background-dark": "#101922",
+            "error-light": "#FEE2E2",
+            "error-dark": "#2a0a0a",
+            "error-text-light": "#DC2626",
+            "error-text-dark": "#F87171",
+            "calculator-bg-dark": "#16222d",
+          },
+          fontFamily: { display: ["Space Grotesk", "sans-serif"] },
+          borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "1rem", full: "9999px" },
+          boxShadow: { "error-glow": "0 0 15px rgba(239, 68, 68, 0.4)" },
+        },
+      },
+    }
+  </script>
+
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background-dark font-display text-slate-800 dark:text-slate-200">
+  <div class="flex items-center justify-center min-h-screen bg-gradient-to-br from-background-dark to-calculator-bg-dark p-4">
+    <div class="bg-calculator-bg-dark/80 backdrop-blur-lg shadow-xl shadow-error-glow rounded-xl w-full max-w-md m-4 border border-red-500/30 animate-shake">
+      <div class="p-8 sm:p-10">
+        <div class="flex flex-col items-center text-center">
+          <div class="bg-red-500/10 p-4 rounded-full mb-5 animate-pulse-red">
+            <span class="material-symbols-outlined text-red-400 text-5xl">error</span>
+          </div>
+
+          <!-- Dynamic heading and message -->
+          <h2 id="errHeading" class="text-2xl font-bold text-white mb-3">Access denied</h2>
+          <p id="errMsg" class="text-slate-400 text-base leading-relaxed">
+            The password you entered is incorrect. Please check for typos (is Caps Lock on?) and try again.
+          </p>
+        </div>
+
+        <!-- <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="ackBtn"
+            class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-red-500/50 transform hover:scale-105">
+            Acknowledge
+          </button> -->
+
+          <button style="background-color: blue;" id="returnBtn" 
+            class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-lg transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-blue-500/50 transform hover:scale-105 flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined">keyboard_return</span>
+            Return to Login
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Read query params passed from login page
+    const params = new URLSearchParams(location.search);
+    const reason = params.get('reason') || 'wrong_password';
+    const back = params.get('back'); // encoded path, e.g. /login.html
+
+    // Swap texts based on reason
+    const heading = document.getElementById('errHeading');
+    const msg = document.getElementById('errMsg');
+
+    const contentByReason = {
+      wrong_password: {
+        heading: 'Access denied',
+        msg: 'The password you entered is incorrect. Please check for typos (is Caps Lock on?) and try again.'
+      },
+      invalid_expression: {
+        heading: 'Error: Invalid Expression',
+        msg: 'The mathematical expression you entered seems to be incorrect. Please double-check for syntax errors and try again.'
+      }
+    };
+
+    const content = contentByReason[reason] || contentByReason.wrong_password;
+    heading.textContent = content.heading;
+    msg.textContent = content.msg;
+
+    // // Acknowledge button: change to success state (no redirect)
+    // document.getElementById('ackBtn').addEventListener('click', () => {
+    //   const btn = document.getElementById('ackBtn');
+    //   btn.classList.remove('bg-red-600', 'hover:bg-red-700', 'focus:ring-red-500/50');
+    //   btn.classList.add('bg-green-600', 'hover:bg-green-700', 'focus:ring-green-500/50');
+    //   btn.innerHTML = 'Acknowledged';
+    //   btn.disabled = true;
+    // });
+
+    // Return to Login button
+    document.getElementById('returnBtn').addEventListener('click', () => {
+      if (back) {
+        try {
+          window.location.href = decodeURIComponent(back);
+          return;
+        } catch (_) {}
+      }
+      if (document.referrer) {
+        window.location.href = document.referrer;
+      } else {
+        // Fallback: change this to your actual login page if needed
+        window.location.href = 'index.html';
+      }
+    });
+  </script>
+</body>
+</html>
